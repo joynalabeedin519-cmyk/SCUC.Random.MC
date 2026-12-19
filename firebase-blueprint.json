@@ -1,0 +1,462 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator granted access to the scucrandommc Admin Center.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified email address of the administrator."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Human-readable name of the administrator."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "moderator"],
+          "description": "Admin permission tier."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Email or UID of the owner who added this admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "addedBy", "createdAt"]
+    },
+    "AdminEmail": {
+      "title": "AdminEmail",
+      "description": "Email-based administrator allowlist entry requiring no Firebase UID upfront.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Lowercase verified Google email address of the administrator."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional Firebase Auth UID if known."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Human-readable name of the administrator."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "moderator"],
+          "description": "Admin permission tier."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Email or UID of the owner who added this admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "displayName", "role", "addedBy", "createdAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "Flagged anonymous conversation submitted by a user for safety moderation review.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Ephemeral room identifier."
+        },
+        "reportedSessionHash": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Anonymized hash of the reported stranger session."
+        },
+        "reporterSessionHash": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Anonymized hash of the reporting user session."
+        },
+        "region": {
+          "type": "string",
+          "enum": ["bangladesh", "worldwide"],
+          "description": "Region queue where the match occurred."
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["harassment", "spam", "inappropriate", "underage", "personal_info", "other"],
+          "description": "Category of the safety violation."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional reporter note explaining the issue."
+        },
+        "transcript": {
+          "type": "array",
+          "description": "Bounded snapshot of up to 40 recent messages from the reported chat."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "reviewed", "action_taken", "dismissed"],
+          "description": "Moderation lifecycle status."
+        },
+        "resolvedBy": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Admin email who resolved the report."
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Admin note recorded upon resolution."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last moderation update."
+        }
+      },
+      "required": [
+        "roomId",
+        "reportedSessionHash",
+        "reporterSessionHash",
+        "region",
+        "reason",
+        "note",
+        "transcript",
+        "status",
+        "createdAt"
+      ]
+    },
+    "BannedSession": {
+      "title": "BannedSession",
+      "description": "Session hash banned from matching on scucrandommc by an administrator.",
+      "type": "object",
+      "properties": {
+        "sessionHash": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Anonymized session hash to block."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300,
+          "description": "Reason for the moderation ban."
+        },
+        "duration": {
+          "type": "string",
+          "enum": ["24h", "7d", "30d", "permanent"],
+          "description": "Ban duration tier."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the ban is currently enforced."
+        },
+        "bannedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Admin email who issued the ban."
+        },
+        "sourceReportId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional report ID linked to this ban."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the ban was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the ban was last updated."
+        }
+      },
+      "required": ["sessionHash", "reason", "duration", "active", "bannedBy", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global runtime settings controlled exclusively from the Admin Center.",
+      "type": "object",
+      "properties": {
+        "siteOnline": {
+          "type": "boolean",
+          "description": "Master switch for the entire public website."
+        },
+        "chatEnabled": {
+          "type": "boolean",
+          "description": "Master switch enabling or pausing random chat matching."
+        },
+        "maintenanceMode": {
+          "type": "boolean",
+          "description": "When true, pauses new anonymous chat matching."
+        },
+        "maintenanceMessage": {
+          "type": "string",
+          "maxLength": 280,
+          "description": "Notice shown when maintenance mode or offline state is active."
+        },
+        "bangladeshEnabled": {
+          "type": "boolean",
+          "description": "Enables or disables the Bangladesh region queue."
+        },
+        "worldwideEnabled": {
+          "type": "boolean",
+          "description": "Enables or disables the Worldwide region queue."
+        },
+        "reactionsEnabled": {
+          "type": "boolean",
+          "description": "Enables or disables message emoji reactions."
+        },
+        "repliesEnabled": {
+          "type": "boolean",
+          "description": "Enables or disables message replies."
+        },
+        "readReceiptsEnabled": {
+          "type": "boolean",
+          "description": "Enables or disables Messenger-style Sent/Seen read receipts."
+        },
+        "typingIndicatorEnabled": {
+          "type": "boolean",
+          "description": "Enables or disables real-time typing indicators."
+        },
+        "linkBlockerEnabled": {
+          "type": "boolean",
+          "description": "Blocks URLs and domains from being sent inside chat."
+        },
+        "reportingEnabled": {
+          "type": "boolean",
+          "description": "Shows or hides the safety report button inside chat."
+        },
+        "swarmEffectsEnabled": {
+          "type": "boolean",
+          "description": "Enables or disables the Swarm Rebuild cursor overlay effects."
+        },
+        "soundEffectsEnabled": {
+          "type": "boolean",
+          "description": "Enables or disables match and message sound chimes."
+        },
+        "languageSwitcherEnabled": {
+          "type": "boolean",
+          "description": "Shows or hides the EN / বাংলা switcher in the footer."
+        },
+        "announcementEnabled": {
+          "type": "boolean",
+          "description": "Whether to show the top announcement banner."
+        },
+        "announcementText": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Public announcement text."
+        },
+        "requireAgeGate": {
+          "type": "boolean",
+          "description": "Whether users must confirm they are 18+ before chatting."
+        },
+        "profanityFilterEnabled": {
+          "type": "boolean",
+          "description": "Enables word filtering and suspicious link warnings."
+        },
+        "blockedWords": {
+          "type": "array",
+          "description": "Up to 50 custom blocked words enforced in chats."
+        },
+        "maxMessagesPerMinute": {
+          "type": "number",
+          "description": "Per-user message rate limit between 5 and 60."
+        },
+        "defaultRegion": {
+          "type": "string",
+          "enum": ["bangladesh", "worldwide"],
+          "description": "Default matching region selected on load."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Admin email who last modified settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last settings save."
+        }
+      },
+      "required": [
+        "maintenanceMode",
+        "maintenanceMessage",
+        "announcementEnabled",
+        "announcementText",
+        "requireAgeGate",
+        "profanityFilterEnabled",
+        "blockedWords",
+        "maxMessagesPerMinute",
+        "defaultRegion",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "ModerationLog": {
+      "title": "ModerationLog",
+      "description": "Immutable audit ledger of actions performed inside the Admin Center.",
+      "type": "object",
+      "properties": {
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the acting administrator."
+        },
+        "adminEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified email of the acting administrator."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "report_reviewed",
+            "report_dismissed",
+            "report_action_taken",
+            "user_banned",
+            "user_unbanned",
+            "user_kicked",
+            "settings_updated",
+            "admin_added",
+            "admin_removed"
+          ],
+          "description": "Type of moderation action recorded."
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Identifier of the affected resource."
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Summary of the change made."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the action occurred."
+        }
+      },
+      "required": ["adminUid", "adminEmail", "action", "target", "details", "createdAt"]
+    },
+    "SiteStats": {
+      "title": "SiteStats",
+      "description": "Aggregate all-time numeric counters for Admin Center (zero message content stored).",
+      "type": "object",
+      "properties": {
+        "totalMessages": { "type": "number", "description": "Total messages sent all-time." },
+        "totalVisits": { "type": "number", "description": "Total visitor sessions all-time." },
+        "totalChats": { "type": "number", "description": "Total random chats started all-time." },
+        "totalBlockedLinks": { "type": "number", "description": "Total blocked link attempts all-time." },
+        "peakOnline": { "type": "number", "description": "Highest concurrent online count recorded." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalMessages", "totalVisits", "totalChats", "totalBlockedLinks", "peakOnline", "updatedAt"]
+    },
+    "DailyStats": {
+      "title": "DailyStats",
+      "description": "Aggregate per-day message and visitor counts for Admin Center history.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "messages": { "type": "number" },
+        "visits": { "type": "number" },
+        "chats": { "type": "number" },
+        "blockedLinks": { "type": "number" },
+        "peakOnline": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "messages", "visits", "chats", "blockedLinks", "peakOnline", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "UID-based allowlist of authorized administrators for the scucrandommc Admin Center."
+    },
+    "/admin_emails/{adminEmail}": {
+      "schema": { "$ref": "#/entities/AdminEmail" },
+      "description": "Email-based allowlist of authorized administrators (UID optional)."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Reported anonymous conversations pending safety review by admins."
+    },
+    "/banned_users/{banId}": {
+      "schema": { "$ref": "#/entities/BannedSession" },
+      "description": "Banned session hashes blocked from matching."
+    },
+    "/platform_settings/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Global platform configuration (publicly readable, admin-only write)."
+    },
+    "/moderation_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ModerationLog" },
+      "description": "Append-only moderation audit logs accessible strictly to admins."
+    },
+    "/site_stats/{statId}": {
+      "schema": { "$ref": "#/entities/SiteStats" },
+      "description": "Admin-only aggregate all-time message and visitor totals."
+    },
+    "/daily_stats/{dayKey}": {
+      "schema": { "$ref": "#/entities/DailyStats" },
+      "description": "Admin-only daily message and visitor history."
+    }
+  }
+}

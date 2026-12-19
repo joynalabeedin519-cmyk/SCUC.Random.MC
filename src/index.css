@@ -1,0 +1,142 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Hind Siliguri", system-ui, sans-serif;
+  --font-sans: "DM Sans", "Hind Siliguri", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Custom subtle scrollbars for chat log & admin tables */
+.chat-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.chat-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+.dark .chat-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.chat-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Eye-friendly bottom-up pastel backlight radiating from behind content */
+.ambient-canvas {
+  background-attachment: fixed;
+  background-image:
+    radial-gradient(ellipse 92% 56% at 50% 106%, rgba(251, 191, 36, 0.34), rgba(196, 181, 253, 0.22) 42%, transparent 74%),
+    radial-gradient(ellipse 58% 48% at 14% 102%, rgba(167, 139, 250, 0.32), transparent 68%),
+    radial-gradient(ellipse 58% 46% at 86% 102%, rgba(103, 232, 249, 0.28), transparent 68%),
+    radial-gradient(ellipse 70% 36% at 50% 82%, rgba(253, 186, 116, 0.14), transparent 72%);
+}
+
+.dark .ambient-canvas {
+  background-attachment: fixed;
+  background-image:
+    radial-gradient(ellipse 94% 58% at 50% 106%, rgba(251, 191, 36, 0.22), rgba(139, 92, 246, 0.18) 44%, transparent 76%),
+    radial-gradient(ellipse 62% 50% at 15% 102%, rgba(167, 139, 250, 0.24), transparent 68%),
+    radial-gradient(ellipse 62% 48% at 85% 102%, rgba(56, 189, 248, 0.19), transparent 68%),
+    radial-gradient(ellipse 68% 38% at 50% 78%, rgba(251, 191, 36, 0.08), transparent 72%);
+}
+
+.soft-card-glow {
+  box-shadow:
+    0 22px 54px -16px rgba(167, 139, 250, 0.34),
+    0 14px 36px -14px rgba(251, 191, 36, 0.28),
+    0 -1px 0 0 rgba(255, 255, 255, 0.55) inset;
+}
+
+.dark .soft-card-glow {
+  box-shadow:
+    0 26px 64px -18px rgba(167, 139, 250, 0.32),
+    0 16px 42px -14px rgba(251, 191, 36, 0.22),
+    0 2px 24px -10px rgba(56, 189, 248, 0.16),
+    0 -1px 0 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+.soft-cta-glow {
+  box-shadow:
+    0 10px 30px -6px rgba(245, 158, 11, 0.55),
+    0 4px 16px -4px rgba(251, 191, 36, 0.35);
+}
+
+.soft-cta-glow:hover:not(:disabled) {
+  box-shadow:
+    0 12px 36px -4px rgba(251, 191, 36, 0.72),
+    0 6px 20px -4px rgba(245, 158, 11, 0.45);
+}
+
+.soft-bubble-glow {
+  box-shadow:
+    0 10px 26px -10px rgba(245, 158, 11, 0.52),
+    0 2px 10px -4px rgba(251, 191, 36, 0.28);
+}
+
+/* Subtle bottom-up pastel backlight for the dark Admin Center */
+.admin-backlight-canvas {
+  background-attachment: fixed;
+  background-image:
+    radial-gradient(ellipse 88% 50% at 50% 106%, rgba(251, 191, 36, 0.14), rgba(139, 92, 246, 0.11) 44%, transparent 76%),
+    radial-gradient(ellipse 56% 42% at 14% 104%, rgba(167, 139, 250, 0.14), transparent 68%),
+    radial-gradient(ellipse 56% 40% at 88% 104%, rgba(56, 189, 248, 0.11), transparent 68%);
+}
+
+.admin-sidebar-backlight {
+  background-image:
+    radial-gradient(ellipse 140% 38% at 50% 104%, rgba(251, 191, 36, 0.09), rgba(139, 92, 246, 0.08) 48%, transparent 78%);
+}
+
+.admin-card-backlight,
+.admin-backlight-canvas main :is(div, section, form)[class*="bg-[#11161E]"] {
+  box-shadow:
+    0 16px 40px -18px rgba(167, 139, 250, 0.18),
+    0 10px 26px -16px rgba(251, 191, 36, 0.12),
+    0 -1px 0 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+.admin-backlight-canvas main :is(div, section, form)[class*="rounded-xl"][class*="bg-[#11161E]"] {
+  background-color: rgba(17, 22, 30, 0.88);
+  backdrop-filter: blur(6px);
+}
+
+@keyframes livePostPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.live-post-pop {
+  animation: livePostPopIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}

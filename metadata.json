@@ -1,0 +1,6 @@
+{
+  "name": "scucrandommc",
+  "description": "Anonymous 1-on-1 random text chat for Bangladesh and worldwide. Zero signup, zero chat history, with a separate protected Admin Center for moderation and safety.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
