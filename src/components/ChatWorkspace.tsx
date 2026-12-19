@@ -73,6 +73,7 @@ interface ChatWorkspaceProps {
   voicePttEnabled: boolean;
   livePost: LivePost;
   voiceLinkState: VoiceLinkState;
+  wsConnected: boolean;
   voiceMuted: boolean;
   copy: SiteCopy;
   onToggleSound: () => void;
@@ -114,6 +115,7 @@ export function ChatWorkspace({
   voicePttEnabled,
   livePost,
   voiceLinkState,
+  wsConnected,
   voiceMuted,
   copy,
   onToggleSound,
@@ -139,7 +141,6 @@ export function ChatWorkspace({
   const [reportedRoomId, setReportedRoomId] = useState<string | null>(null);
   const [reportingMessage, setReportingMessage] = useState<ChatMessage | null>(null);
   const [reportedMessageIds, setReportedMessageIds] = useState<string[]>([]);
-  const [dismissedPostId, setDismissedPostId] = useState<string | null>(null);
   const [zoomLivePost, setZoomLivePost] = useState(false);
   const [copied, setCopied] = useState(false);
   const [waitSeconds, setWaitSeconds] = useState(0);
@@ -171,6 +172,9 @@ export function ChatWorkspace({
   const voiceNoticeTimerRef = useRef<number | null>(null);
   const voiceLinkStateRef = useRef<VoiceLinkState>(voiceLinkState);
   voiceLinkStateRef.current = voiceLinkState;
+  const wsConnectedRef = useRef<boolean>(wsConnected);
+  wsConnectedRef.current = wsConnected;
+  const canSendVoice = voicePttEnabled && phase === 'matched' && (voiceLinkState === 'open' || wsConnected);
 
   function showVoiceNotice(msg: string) {
     setVoiceNotice(msg);
@@ -306,7 +310,7 @@ export function ChatWorkspace({
     }
     if (phase !== 'matched' || isSendingVoice) return;
     if (isStartingRef.current || mediaRecorderRef.current) return;
-    if (voiceLinkStateRef.current !== 'open') {
+    if (voiceLinkStateRef.current !== 'open' && !wsConnectedRef.current) {
       showVoiceNotice('Peer not connected for live voice');
       return;
     }
@@ -342,7 +346,10 @@ export function ChatWorkspace({
     isStartingRef.current = false;
 
     // If user already released or disconnected while awaiting mic permission
-    if (cancelRecordingFlagRef.current || voiceLinkStateRef.current !== 'open') {
+    if (
+      cancelRecordingFlagRef.current ||
+      (voiceLinkStateRef.current !== 'open' && !wsConnectedRef.current)
+    ) {
       stopStreamTracks(stream);
       return;
     }
@@ -415,7 +422,7 @@ export function ChatWorkspace({
         return;
       }
 
-      if (voiceLinkStateRef.current !== 'open') {
+      if (voiceLinkStateRef.current !== 'open' && !wsConnectedRef.current) {
         showVoiceNotice('Peer not connected for live voice');
         return;
       }
@@ -988,7 +995,7 @@ export function ChatWorkspace({
             )}
           </div>
 
-          {/* Live admin meme/post popup — ZERO empty box when off or cleared */}
+          {/* Live admin meme/post popup — non-dismissible by users (only admin can turn ON/OFF), centered box card */}
           {(() => {
             const safeImg =
               livePost.imageUrl && isSafeImageUrl(livePost.imageUrl)
@@ -997,21 +1004,18 @@ export function ChatWorkspace({
             const hasContent = Boolean(
               safeImg || livePost.title.trim() || livePost.caption.trim(),
             );
-            const isVisible =
-              livePost.enabled &&
-              hasContent &&
-              dismissedPostId !== (livePost.id || livePost.updatedAt || 'active');
+            const isVisible = livePost.enabled && hasContent;
 
             if (!isVisible) return null;
 
             return (
-              <div className="shrink-0 px-3 sm:px-5 pt-2.5 pb-1">
-                <div className="live-post-pop relative rounded-2xl bg-gradient-to-r from-amber-500/12 via-violet-500/10 to-cyan-500/10 dark:from-amber-500/14 dark:via-violet-500/14 dark:to-cyan-500/12 p-2.5 sm:p-3 flex items-center gap-3 soft-card-glow">
+              <div className="shrink-0 px-3 sm:px-5 pt-3 pb-1.5 flex justify-center">
+                <div className="live-post-pop w-full max-w-[270px] sm:max-w-[300px] rounded-2xl bg-gradient-to-br from-amber-500/14 via-violet-500/12 to-cyan-500/12 dark:from-amber-500/16 dark:via-violet-500/14 dark:to-cyan-500/14 overflow-hidden soft-card-glow flex flex-col">
                   {safeImg && (
                     <button
                       type="button"
                       onClick={() => setZoomLivePost(true)}
-                      className="shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-900/10 dark:bg-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                      className="block w-full aspect-[4/3] max-h-[185px] sm:max-h-[210px] overflow-hidden bg-slate-900/10 dark:bg-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                       aria-label="View meme or image"
                     >
                       <img
@@ -1022,32 +1026,29 @@ export function ChatWorkspace({
                     </button>
                   )}
 
-                  <div className="min-w-0 flex-1 pr-6">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
-                      Featured Post
-                    </span>
-                    {livePost.title.trim() && (
-                      <p className="font-display text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate mt-0.5">
-                        {livePost.title}
-                      </p>
-                    )}
-                    {livePost.caption.trim() && (
-                      <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug mt-0.5">
-                        {livePost.caption}
-                      </p>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDismissedPostId(livePost.id || livePost.updatedAt || 'active')
-                    }
-                    aria-label="Close post"
-                    className="absolute top-2 right-2 p-1 rounded-full bg-slate-900/10 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-900/20 dark:hover:bg-white/20 transition-colors"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                  {(livePost.title.trim() || livePost.caption.trim()) ? (
+                    <div className="px-3.5 py-2.5 text-center space-y-0.5">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+                        Featured Post
+                      </span>
+                      {livePost.title.trim() && (
+                        <p className="font-display text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
+                          {livePost.title}
+                        </p>
+                      )}
+                      {livePost.caption.trim() && (
+                        <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
+                          {livePost.caption}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="px-3 py-1.5 text-center">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+                        Featured Post
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -1613,8 +1614,8 @@ export function ChatWorkspace({
                   }}
                   aria-label="Hold to talk (30s max)"
                   title={
-                    voiceLinkState === 'open'
-                      ? 'Hold to talk (max 30s, live P2P only)'
+                    canSendVoice
+                      ? 'Hold to talk (max 30s, ephemeral)'
                       : 'Peer not connected for live voice'
                   }
                   className={`h-11 w-11 rounded-xl shrink-0 inline-flex items-center justify-center touch-none select-none transition-all disabled:opacity-40 ${
@@ -1622,7 +1623,7 @@ export function ChatWorkspace({
                       ? 'bg-red-600 text-white scale-105 shadow-lg shadow-red-600/30'
                       : isSendingVoice
                         ? 'bg-amber-400/25 text-amber-500 animate-pulse'
-                        : voiceLinkState === 'open'
+                        : canSendVoice
                           ? 'bg-slate-200 dark:bg-[#1B222E] text-slate-800 dark:text-slate-100 hover:bg-amber-400/25 hover:text-amber-600 dark:hover:text-amber-300'
                           : 'bg-slate-200/70 dark:bg-[#1B222E]/70 text-slate-400'
                   }`}
@@ -1697,11 +1698,11 @@ export function ChatWorkspace({
                   {copy.chat.backHome}
                 </button>
               ) : phase === 'matched' && voicePttEnabled ? (
-                <span className="text-[11px] text-slate-400 dark:text-slate-500 whitespace-nowrap truncate max-w-[140px]">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500 whitespace-nowrap truncate max-w-[165px]">
                   {voiceLinkState === 'open'
                     ? 'Live P2P voice ready'
-                    : voiceLinkState === 'connecting'
-                      ? 'Connecting voice…'
+                    : wsConnected
+                      ? 'Live voice ready'
                       : 'Peer not connected for live voice'}
                 </span>
               ) : null}

@@ -42,7 +42,7 @@ const app = express();
 app.use(express.json({ limit: '1mb' }));
 
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
 
 interface ClientSession {
   ws: WebSocket;
@@ -55,6 +55,7 @@ interface ClientSession {
   roomId: string | null;
   messageCount: number;
   messageTimestamps: number[];
+  voiceChunkTimestamps: number[];
 }
 
 interface EphemeralRoom {
@@ -498,6 +499,7 @@ wss.on('connection', (ws, req) => {
     roomId: null,
     messageCount: 0,
     messageTimestamps: [],
+    voiceChunkTimestamps: [],
   };
 
   sessions.set(sessionHash, session);
@@ -635,6 +637,67 @@ wss.on('connection', (ws, req) => {
           type: 'rtc_signal',
           signalType,
           payload: data.payload,
+        });
+      }
+      return;
+    }
+
+    // Ephemeral RAM-only voice chunk relay fallback for cross-network mobile data / strict NATs.
+    // ZERO storage: chunks are validated, forwarded directly to the matched peer socket, and never saved or logged.
+    if (type === 'voice_chunk') {
+      if (!runtimeSettings.voicePttEnabled) return;
+      if (!session.roomId) return;
+      const room = rooms.get(session.roomId);
+      if (!room) return;
+
+      const messageId = typeof data.messageId === 'string' ? data.messageId.trim() : '';
+      const mimeType = typeof data.mimeType === 'string' ? data.mimeType.trim().toLowerCase() : '';
+      const chunkIndex = data.chunkIndex;
+      const totalChunks = data.totalChunks;
+      const durationSec = data.durationSec;
+      const chunkData = data.data;
+
+      if (
+        !messageId ||
+        messageId.length > 64 ||
+        !mimeType.startsWith('audio/') ||
+        mimeType.length > 80 ||
+        typeof chunkIndex !== 'number' ||
+        typeof totalChunks !== 'number' ||
+        !Number.isInteger(chunkIndex) ||
+        !Number.isInteger(totalChunks) ||
+        totalChunks < 1 ||
+        totalChunks > 80 ||
+        chunkIndex < 0 ||
+        chunkIndex >= totalChunks ||
+        typeof chunkData !== 'string' ||
+        chunkData.length === 0 ||
+        chunkData.length > 32_000
+      ) {
+        return;
+      }
+
+      const now = Date.now();
+      session.voiceChunkTimestamps = session.voiceChunkTimestamps.filter((t) => now - t < 10_000);
+      if (session.voiceChunkTimestamps.length >= 160) return;
+      session.voiceChunkTimestamps.push(now);
+
+      const safeDuration =
+        typeof durationSec === 'number' && Number.isFinite(durationSec)
+          ? Math.min(30, Math.max(1, Math.round(durationSec)))
+          : 1;
+
+      const partnerHash = room.a === session.sessionHash ? room.b : room.a;
+      const partner = sessions.get(partnerHash);
+      if (partner && partner.ws.readyState === WebSocket.OPEN) {
+        sendJson(partner.ws, {
+          type: 'voice_chunk',
+          messageId,
+          mimeType,
+          chunkIndex,
+          totalChunks,
+          durationSec: safeDuration,
+          data: chunkData,
         });
       }
       return;
@@ -1137,6 +1200,35 @@ app.post('/api/admin/live-post', requireAdmin, (req: AuthedRequest, res: Respons
     sendJson(session.ws, { type: 'live_post', post: runtimeLivePost });
   }
   res.json({ ok: true, deliveredTo: sessions.size, post: runtimeLivePost });
+});
+
+// Public WebRTC ICE server config (returns free STUN servers + optional env-configured TURN server)
+app.get('/api/rtc-config', (_req: Request, res: Response) => {
+  const iceServers: Array<{ urls: string | string[]; username?: string; credential?: string }> = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+  ];
+
+  const turnUrlsRaw = (process.env.TURN_URLS || '').trim();
+  const turnUsername = (process.env.TURN_USERNAME || '').trim();
+  const turnCredential = (process.env.TURN_CREDENTIAL || '').trim();
+  if (turnUrlsRaw) {
+    const urls = turnUrlsRaw
+      .split(',')
+      .map((u) => u.trim())
+      .filter(Boolean);
+    if (urls.length > 0) {
+      iceServers.push({
+        urls,
+        ...(turnUsername ? { username: turnUsername } : {}),
+        ...(turnCredential ? { credential: turnCredential } : {}),
+      });
+    }
+  }
+
+  res.json({ iceServers });
 });
 
 const PORT = Number(process.env.PORT || 3000);

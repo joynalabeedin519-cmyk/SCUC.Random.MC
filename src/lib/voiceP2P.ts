@@ -247,6 +247,87 @@ export async function sendVoiceBlobOverDataChannel(
   return true;
 }
 
+export function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    const slice = bytes.subarray(i, Math.min(i + step, bytes.length));
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary);
+}
+
+export function base64ToArrayBuffer(b64: string): ArrayBuffer | null {
+  try {
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes.buffer;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ephemeral cross-network relay sender over the active WebSocket connection.
+ * Used strictly as a fallback when direct WebRTC DataChannel is blocked by strict NAT/mobile data.
+ * ZERO server/client storage: server immediately forwards each chunk to the paired peer socket and discards it.
+ */
+export async function sendVoiceBlobOverWsRelay(
+  ws: WebSocket,
+  messageId: string,
+  blob: Blob,
+  durationSec: number,
+): Promise<boolean> {
+  if (ws.readyState !== WebSocket.OPEN) return false;
+  if (blob.size === 0 || blob.size > MAX_VOICE_BYTES) return false;
+
+  let fullBuffer: ArrayBuffer;
+  try {
+    fullBuffer = await blob.arrayBuffer();
+  } catch {
+    return false;
+  }
+  if (fullBuffer.byteLength === 0) return false;
+
+  const totalChunks = Math.max(1, Math.ceil(fullBuffer.byteLength / VOICE_CHUNK_BYTES));
+  const mimeType = normalizeAudioMimeType(blob.type);
+  const safeDuration = Math.min(MAX_VOICE_SECONDS, Math.max(1, Math.round(durationSec)));
+
+  for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
+    if (ws.readyState !== WebSocket.OPEN) return false;
+    const start = chunkIndex * VOICE_CHUNK_BYTES;
+    const end = Math.min(fullBuffer.byteLength, start + VOICE_CHUNK_BYTES);
+    const slice = fullBuffer.slice(start, end);
+    const data = arrayBufferToBase64(slice);
+
+    try {
+      ws.send(
+        JSON.stringify({
+          type: 'voice_chunk',
+          messageId,
+          mimeType,
+          chunkIndex,
+          totalChunks,
+          durationSec: safeDuration,
+          data,
+        }),
+      );
+    } catch {
+      return false;
+    }
+
+    // Gentle pacing prevents saturating mobile connections and keeps text messages responsive
+    if (chunkIndex % 3 === 2 && chunkIndex < totalChunks - 1) {
+      await delayMs(8);
+    }
+  }
+  return true;
+}
+
 interface PendingAssembly {
   mimeType: string;
   durationSec: number;
@@ -268,11 +349,25 @@ export class VoiceChunkAssembler {
   private pending = new Map<string, PendingAssembly>();
 
   pushFrame(frame: ArrayBuffer): ReassembledVoice | null {
-    this.evictStale();
     const decoded = decodeVoiceChunkFrame(frame);
     if (!decoded) return null;
+    return this.pushRawChunk(decoded.header, decoded.payload);
+  }
 
-    const { header, payload } = decoded;
+  pushRawChunk(header: VoiceChunkHeader, payload: ArrayBuffer): ReassembledVoice | null {
+    this.evictStale();
+    if (
+      !header.messageId ||
+      header.totalChunks < 1 ||
+      header.totalChunks > Math.ceil(MAX_VOICE_BYTES / VOICE_CHUNK_BYTES) + 2 ||
+      header.chunkIndex < 0 ||
+      header.chunkIndex >= header.totalChunks ||
+      payload.byteLength === 0 ||
+      payload.byteLength > VOICE_CHUNK_BYTES * 2
+    ) {
+      return null;
+    }
+
     let entry = this.pending.get(header.messageId);
     if (!entry) {
       // Prevent unbounded memory growth from incomplete streams
@@ -281,7 +376,7 @@ export class VoiceChunkAssembler {
         if (oldestKey) this.pending.delete(oldestKey);
       }
       entry = {
-        mimeType: header.mimeType,
+        mimeType: normalizeAudioMimeType(header.mimeType),
         durationSec: header.durationSec,
         totalChunks: header.totalChunks,
         chunks: new Array<ArrayBuffer | undefined>(header.totalChunks),

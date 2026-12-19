@@ -19,7 +19,9 @@ import {
   MAX_EPHEMERAL_VOICE_BUBBLES,
   VOICE_CHANNEL_LABEL,
   VoiceChunkAssembler,
+  base64ToArrayBuffer,
   sendVoiceBlobOverDataChannel,
+  sendVoiceBlobOverWsRelay,
 } from './lib/voiceP2P';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicSite } from './components/PublicSite';
@@ -70,8 +72,10 @@ function AppContent() {
   const [systemNotice, setSystemNotice] = useState<string | null>(null);
   const [voiceLinkState, setVoiceLinkState] = useState<VoiceLinkState>('idle');
   const [voiceMuted, setVoiceMuted] = useState<boolean>(false);
+  const [wsConnected, setWsConnected] = useState<boolean>(false);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const iceServersRef = useRef<RTCIceServer[]>(ICE_SERVERS);
   const soundRef = useRef(soundEnabled);
   soundRef.current = soundEnabled;
   const settingsRef = useRef(settings);
@@ -308,7 +312,7 @@ function AppContent() {
       }
 
       setVoiceLinkState('connecting');
-      const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+      const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
       pcRef.current = pc;
       const isOfferer = myHash < partnerHashVal;
       isOffererRef.current = isOfferer;
@@ -495,6 +499,16 @@ function AppContent() {
         }
       })
       .catch(() => undefined);
+
+    // Load STUN + optional env-configured TURN servers for WebRTC
+    void fetch('/api/rtc-config')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { iceServers?: RTCIceServer[] } | null) => {
+        if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+          iceServersRef.current = data.iceServers;
+        }
+      })
+      .catch(() => undefined);
   }, []);
 
   // Live WebSocket connection for ephemeral matching
@@ -509,6 +523,10 @@ function AppContent() {
       const socket = new WebSocket(`${protocol}//${window.location.host}/ws?sid=${encodeURIComponent(sid)}`);
       wsRef.current = socket;
 
+      socket.onopen = () => {
+        setWsConnected(true);
+      };
+
       socket.onmessage = (event) => {
         let data: Record<string, unknown>;
         try {
@@ -519,6 +537,7 @@ function AppContent() {
 
         switch (data.type) {
           case 'welcome': {
+            setWsConnected(true);
             if (typeof data.sessionHash === 'string') {
               sessionHashRef.current = data.sessionHash;
               setSessionHash(data.sessionHash);
@@ -715,6 +734,38 @@ function AppContent() {
             }
             break;
           }
+          case 'voice_chunk': {
+            if (!settingsRef.current.voicePttEnabled || voiceMutedRef.current) break;
+            if (typeof data.data !== 'string' || typeof data.messageId !== 'string') break;
+            const buf = base64ToArrayBuffer(data.data);
+            if (!buf) break;
+            const completed = assemblerRef.current.pushRawChunk(
+              {
+                messageId: String(data.messageId),
+                mimeType: typeof data.mimeType === 'string' ? data.mimeType : 'audio/webm',
+                chunkIndex: Number(data.chunkIndex),
+                totalChunks: Number(data.totalChunks),
+                durationSec: Number(data.durationSec) || 1,
+              },
+              buf,
+            );
+            if (!completed) break;
+            registerVoiceBlobInRam(completed.messageId, completed.blob);
+            const voiceMsg: ChatMessage = {
+              id: completed.messageId,
+              sender: 'stranger',
+              text: '',
+              timestamp: new Date().toISOString(),
+              kind: 'voice',
+              voiceDurationSec: completed.durationSec,
+              voiceMimeType: completed.mimeType,
+            };
+            setMessages((prev) =>
+              prev.some((m) => m.id === voiceMsg.id) ? prev : [...prev, voiceMsg],
+            );
+            if (soundRef.current && settingsRef.current.soundEffectsEnabled) playMessagePop();
+            break;
+          }
           case 'live_post': {
             if (data.post && typeof data.post === 'object') {
               setLivePost({
@@ -728,6 +779,7 @@ function AppContent() {
       };
 
       socket.onclose = () => {
+        setWsConnected(false);
         if (!closedByCleanup) {
           reconnectTimer = window.setTimeout(connect, 2000);
         }
@@ -805,15 +857,29 @@ function AppContent() {
   const handleSendVoiceNote = useCallback(
     async (blob: Blob, durationSec: number): Promise<boolean> => {
       if (!settingsRef.current.voicePttEnabled) return false;
-      const dc = dcRef.current;
-      if (!dc || dc.readyState !== 'open') return false;
       const messageId = `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-      try {
-        const ok = await sendVoiceBlobOverDataChannel(dc, messageId, blob, durationSec);
-        if (!ok) return false;
-      } catch {
-        return false;
+      let sent = false;
+
+      // Priority 1: Direct WebRTC DataChannel (pure P2P)
+      const dc = dcRef.current;
+      if (dc && dc.readyState === 'open') {
+        try {
+          sent = await sendVoiceBlobOverDataChannel(dc, messageId, blob, durationSec);
+        } catch {
+          sent = false;
+        }
       }
+
+      // Priority 2: Ephemeral RAM-only WebSocket chunk relay across different Wi-Fi / mobile-data NATs
+      if (!sent && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        try {
+          sent = await sendVoiceBlobOverWsRelay(wsRef.current, messageId, blob, durationSec);
+        } catch {
+          sent = false;
+        }
+      }
+
+      if (!sent) return false;
 
       registerVoiceBlobInRam(messageId, blob);
       const voiceMsg: ChatMessage = {
@@ -937,6 +1003,7 @@ function AppContent() {
           voicePttEnabled={settings.voicePttEnabled}
           livePost={livePost}
           voiceLinkState={voiceLinkState}
+          wsConnected={wsConnected}
           voiceMuted={voiceMuted}
           copy={COPY[language]}
           onToggleSound={() => setSoundEnabled((s) => !s)}
