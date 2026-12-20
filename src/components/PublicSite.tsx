@@ -168,8 +168,8 @@ export function PublicSite({
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F6FA] dark:bg-[#0B0D14] ambient-canvas text-slate-900 dark:text-slate-100 transition-colors">
       {/* Minimal Top Bar */}
-      <header className="sticky top-0 z-30 h-14 sm:h-16 bg-[#F7F6FA]/85 dark:bg-[#0B0D14]/80 backdrop-blur-md">
-        <div className="max-w-5xl h-full mx-auto px-4 sm:px-5 flex items-center justify-between gap-3 sm:gap-6">
+      <header className="sticky top-0 z-30 bg-[#F7F6FA]/85 dark:bg-[#0B0D14]/82 backdrop-blur-md">
+        <div className="max-w-5xl h-14 sm:h-16 mx-auto px-4 sm:px-5 flex items-center justify-between gap-3 sm:gap-6">
           <a
             href="#top"
             className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
@@ -177,7 +177,8 @@ export function PublicSite({
             SCUC.Random.MC
           </a>
 
-          <nav className="hidden sm:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-400">
+          {/* Desktop navigation */}
+          <nav className="hidden sm:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-400">
             <a href="#top" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
               {copy.nav.chat}
             </a>
@@ -190,6 +191,9 @@ export function PublicSite({
             <a href="#faq" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
               {copy.nav.faq}
             </a>
+            <a href="#privacy" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
+              {language === 'bn' ? 'প্রাইভেসি' : 'Privacy'}
+            </a>
           </nav>
 
           <button
@@ -201,6 +205,28 @@ export function PublicSite({
             {copy.nav.startChat}
           </button>
         </div>
+
+        {/* Mobile navigation strip — all 5 links visible and tappable */}
+        <nav
+          aria-label={language === 'bn' ? 'মোবাইল নেভিগেশন' : 'Mobile navigation'}
+          className="flex sm:hidden items-center justify-around gap-1 px-2 py-2 border-t border-slate-200/70 dark:border-white/[0.07] text-[11px] font-medium text-slate-600 dark:text-slate-300"
+        >
+          <a href="#top" className="px-2 py-1 rounded-md hover:text-slate-900 dark:hover:text-white active:bg-slate-200/70 dark:active:bg-white/10 transition-colors whitespace-nowrap">
+            {copy.nav.chat}
+          </a>
+          <a href="#campus" className="px-2 py-1 rounded-md hover:text-slate-900 dark:hover:text-white active:bg-slate-200/70 dark:active:bg-white/10 transition-colors whitespace-nowrap">
+            {language === 'bn' ? 'ক্যাম্পাস' : 'Campus'}
+          </a>
+          <a href="#safety" className="px-2 py-1 rounded-md hover:text-slate-900 dark:hover:text-white active:bg-slate-200/70 dark:active:bg-white/10 transition-colors whitespace-nowrap">
+            {copy.nav.safety}
+          </a>
+          <a href="#faq" className="px-2 py-1 rounded-md hover:text-slate-900 dark:hover:text-white active:bg-slate-200/70 dark:active:bg-white/10 transition-colors whitespace-nowrap">
+            {language === 'bn' ? 'প্রশ্ন' : 'FAQ'}
+          </a>
+          <a href="#privacy" className="px-2 py-1 rounded-md hover:text-slate-900 dark:hover:text-white active:bg-slate-200/70 dark:active:bg-white/10 transition-colors whitespace-nowrap">
+            {language === 'bn' ? 'প্রাইভেসি' : 'Privacy'}
+          </a>
+        </nav>
       </header>
 
       {/* Broadcast news ticker banner */}
@@ -241,7 +267,7 @@ export function PublicSite({
         </div>
       )}
 
-      <main id="top" className="flex-1">
+      <main id="top" className="flex-1 scroll-mt-28 sm:scroll-mt-20">
         {/* Clean borderless live counters at the very top */}
         <div className="max-w-xl mx-auto px-4 sm:px-5 pt-5 sm:pt-8 pb-2">
           <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center py-3 sm:py-3.5 px-2 sm:px-4 rounded-2xl bg-white/80 dark:bg-[#131724]/80 backdrop-blur-sm soft-card-glow">
@@ -373,7 +399,7 @@ export function PublicSite({
         </section>
 
         {/* Our Campus Photo Showcase — blended seamlessly with the soft backlight */}
-        <section id="campus" className="max-w-5xl mx-auto px-4 sm:px-5 pt-2 pb-14 sm:pb-20">
+        <section id="campus" className="scroll-mt-28 sm:scroll-mt-20 max-w-5xl mx-auto px-4 sm:px-5 pt-2 pb-14 sm:pb-20">
           <div className="text-center max-w-lg mx-auto mb-6 sm:mb-8">
             <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               {language === 'bn' ? 'আমাদের ক্যাম্পাস' : 'Our Campus'}
@@ -417,7 +443,7 @@ export function PublicSite({
         </section>
 
         {/* Airy, line-free Safety Rules */}
-        <section id="safety" className="bg-white/60 dark:bg-[#0D1117]/70">
+        <section id="safety" className="scroll-mt-28 sm:scroll-mt-20 bg-white/60 dark:bg-[#0D1117]/70">
           <div className="max-w-4xl mx-auto px-4 sm:px-5 py-12 sm:py-16">
             <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight mb-2">
               {copy.sections.safetyTitle}
@@ -441,7 +467,7 @@ export function PublicSite({
         </section>
 
         {/* Airy, minimal FAQ */}
-        <section id="faq">
+        <section id="faq" className="scroll-mt-28 sm:scroll-mt-20">
           <div className="max-w-3xl mx-auto px-4 sm:px-5 py-12 sm:py-16">
             <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight mb-5 sm:mb-6">
               {copy.sections.faqTitle}
@@ -477,6 +503,85 @@ export function PublicSite({
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* Honest, minimal Privacy Policy section */}
+        <section id="privacy" className="scroll-mt-28 sm:scroll-mt-20 bg-white/60 dark:bg-[#0D1117]/70">
+          <div className="max-w-4xl mx-auto px-4 sm:px-5 py-12 sm:py-16">
+            <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight mb-2">
+              {language === 'bn' ? 'প্রাইভেসি ও গোপনীয়তা' : 'Privacy & Data Protection'}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-7 sm:mb-10 leading-relaxed">
+              {language === 'bn'
+                ? 'SCUC.Random.MC সম্পূর্ণ অ্যানোনিমাসভাবে তৈরি। আমরা আপনার ব্যক্তিগত পরিচয় বা কথোপকথন সংরক্ষণ করি না।'
+                : 'SCUC.Random.MC is built to stay anonymous. We do not collect your personal identity or archive your conversations.'}
+            </p>
+            <div className="grid sm:grid-cols-2 gap-6 sm:gap-8">
+              {(language === 'bn'
+                ? [
+                    {
+                      title: 'কোনো অ্যাকাউন্ট বা পরিচয় লাগে না',
+                      desc: 'চ্যাট করার জন্য নাম, ইমেইল, ফোন নম্বর বা পাসওয়ার্ড দেওয়ার প্রয়োজন নেই। আপনি সম্পূর্ণ অজ্ঞাতনামা হিসেবেই কথা বলবেন।',
+                    },
+                    {
+                      title: 'চ্যাট মেসেজ সেভ হয় না',
+                      desc: 'সব মেসেজ শুধু অস্থায়ীভাবে RAM-এর মাধ্যমে আদান-প্রদান হয়। Next, Stop বা পেজ রিফ্রেশ করলেই মেসেজ স্থায়ীভাবে মুছে যায়।',
+                    },
+                    {
+                      title: 'ভয়েস নোটে জিরো স্টোরেজ',
+                      desc: '৩০ সেকেন্ডের পুশ-টু-টক ভয়েস ক্লিপ কোনো সার্ভার, ডাটাবেজ বা আপনার ফোনে সেভ হয় না। চ্যাট শেষ হলেই মেমোরি থেকে মুছে যায়।',
+                    },
+                    {
+                      title: 'রিপোর্ট ৫ দিন পর অটো-ডিলিট',
+                      desc: 'নিরাপত্তার জন্য কেউ নির্দিষ্ট মেসেজ রিপোর্ট করলে সেটি শুধু অ্যাডমিন সেন্টারে যায় এবং ৫ দিন পর ডাটাবেজ থেকে নিজে থেকেই মুছে যায়।',
+                    },
+                    {
+                      title: 'সীমিত সেশন হ্যাশ',
+                      desc: 'স্প্যাম ও ব্যান নিয়ন্ত্রণের জন্য কেবল একটি অস্থায়ী হ্যাশ ব্যবহার করা হয়—এর সাথে আপনার আসল পরিচয়ের কোনো সম্পর্ক নেই।',
+                    },
+                    {
+                      title: 'সুরক্ষিত অ্যাডমিন কন্ট্রোল',
+                      desc: 'অ্যাডমিন সেন্টার সম্পূর্ণ আলাদা এবং শুধু অনুমোদিত অ্যাডমিন অ্যাকাউন্ট দিয়েই প্রবেশ করা যায়।',
+                    },
+                  ]
+                : [
+                    {
+                      title: 'No account or personal info required',
+                      desc: 'You do not need a name, email, phone number, or password to chat. Every session starts completely anonymously.',
+                    },
+                    {
+                      title: 'Zero chat history stored',
+                      desc: 'Text messages pass through memory in real time only. Pressing Next, Stop, or refreshing immediately clears the conversation.',
+                    },
+                    {
+                      title: 'Zero voice storage',
+                      desc: '30-second Push-to-Talk voice notes are never uploaded to cloud storage, databases, or saved on your device. Buffers clear as soon as the chat ends.',
+                    },
+                    {
+                      title: 'Reports auto-delete after 5 days',
+                      desc: 'When you report a single message or chat, only that report goes to the locked Admin Center and is automatically deleted from the database after 5 days.',
+                    },
+                    {
+                      title: 'Minimal anonymous session hash',
+                      desc: 'A temporary hashed token is used strictly to manage active matching and moderation bans—never linked to your real identity.',
+                    },
+                    {
+                      title: 'Locked Admin access',
+                      desc: 'The Admin Center is completely isolated from public chat and restricted exclusively to the authorized administrator.',
+                    },
+                  ]
+              ).map((item) => (
+                <div key={item.title} className="space-y-1">
+                  <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
