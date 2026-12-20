@@ -140,3 +140,41 @@
 .live-post-pop {
   animation: livePostPopIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* Broadcast news ticker animation at top of site */
+@keyframes newsTickerScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.news-ticker-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: newsTickerScroll 24s linear infinite;
+}
+
+.news-ticker-bar:hover .news-ticker-track,
+.news-ticker-bar:focus-within .news-ticker-track,
+.news-ticker-bar:active .news-ticker-track {
+  animation-play-state: paused;
+}
+
+.news-ticker-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 28px), transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-ticker-track {
+    animation: none;
+    width: auto;
+  }
+  .news-ticker-dup {
+    display: none;
+  }
+}

@@ -203,10 +203,41 @@ export function PublicSite({
         </div>
       </header>
 
-      {/* Admin announcement banner */}
+      {/* Broadcast news ticker banner */}
       {settings.announcementEnabled && settings.announcementText && (
-        <div className="bg-amber-500/15 px-4 py-2 text-center text-xs font-medium text-amber-800 dark:text-amber-200">
-          {settings.announcementText}
+        <div
+          role="region"
+          aria-label={language === 'bn' ? 'সর্বশেষ নিউজ' : 'Latest news'}
+          className="news-ticker-bar relative w-full border-b border-red-500/25 dark:border-red-500/20 bg-white/95 dark:bg-[#0F1420]/95 backdrop-blur-sm shadow-sm"
+        >
+          <div className="max-w-6xl mx-auto flex items-stretch h-9 sm:h-10 overflow-hidden">
+            {/* Solid broadcast NEWS desk tag */}
+            <div className="relative z-10 shrink-0 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 bg-gradient-to-r from-red-600 to-rose-600 text-white font-display text-[11px] sm:text-xs font-bold tracking-wider uppercase select-none shadow-[6px_0_16px_-4px_rgba(220,38,38,0.45)]">
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white/80 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+              </span>
+              <span>{language === 'bn' ? 'নিউজ' : 'NEWS'}</span>
+            </div>
+
+            {/* Smooth scrolling news headline track (pauses on hover/touch) */}
+            <div className="news-ticker-mask flex-1 min-w-0 flex items-center overflow-hidden">
+              <div className="news-ticker-track items-center text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-slate-100 tracking-[0.01em] whitespace-nowrap">
+                <span className="inline-flex items-center">
+                  <span>{settings.announcementText}</span>
+                  <span className="mx-6 text-red-500 dark:text-red-400 font-bold" aria-hidden="true">◆</span>
+                  <span>{settings.announcementText}</span>
+                  <span className="mx-6 text-red-500 dark:text-red-400 font-bold" aria-hidden="true">◆</span>
+                </span>
+                <span className="news-ticker-dup inline-flex items-center" aria-hidden="true">
+                  <span>{settings.announcementText}</span>
+                  <span className="mx-6 text-red-500 dark:text-red-400 font-bold">◆</span>
+                  <span>{settings.announcementText}</span>
+                  <span className="mx-6 text-red-500 dark:text-red-400 font-bold">◆</span>
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
